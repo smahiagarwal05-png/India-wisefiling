@@ -24,13 +24,13 @@ function getMailer() {
   let host = process.env.SMTP_HOST;
   // Gmail shortcut: SMTP_USER=...@gmail.com + SMTP_PASS=<16-char App Password> is enough.
   if (!host && user && /@gmail\.com$/i.test(user)) host = 'smtp.gmail.com';
-  if (!host || !user || !process.env.SMTP_PASS) return null;
+  if (!host) return null;
   const port = parseInt(process.env.SMTP_PORT || (host === 'smtp.gmail.com' ? '465' : '587'), 10);
   mailer = nodemailer.createTransport({
     host,
     port,
     secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465,
-    auth: { user, pass: process.env.SMTP_PASS }
+    auth: user ? { user, pass: process.env.SMTP_PASS } : undefined
   });
   return mailer;
 }
@@ -62,7 +62,7 @@ async function sendEmail(to, subject, html, opts = {}) {
   }
   try {
     await m.sendMail({
-      from: process.env.SMTP_FROM || `"IndiaWiseFilings" <${process.env.SMTP_USER}>`,
+      from: process.env.SMTP_FROM || (process.env.SMTP_USER ? `"IndiaWiseFilings" <${process.env.SMTP_USER}>` : '"IndiaWiseFilings" <noreply@indiawisefilings.com>'),
       to, subject, html,
       replyTo: opts.replyTo || undefined
     });
