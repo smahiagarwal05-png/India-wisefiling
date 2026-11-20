@@ -398,7 +398,7 @@ async function addNote(id,type){
 }
 async function sendMsg(id,channel){
   const content=document.getElementById('msg-text').value.trim(); if(!content)return;
-  await fetch(API+`/leads/${id}/message`,{method:'POST',headers:authHeaders(),body:JSON.stringify({channel,content,subject:'IndiaWiseFiling'})});
+  await fetch(API+`/leads/${id}/message`,{method:'POST',headers:authHeaders(),body:JSON.stringify({channel,content,subject:'IndiaWiseFilings'})});
   toast((channel==='email'?'Email':'WhatsApp')+' sent'); document.getElementById('msg-text').value=''; openLead(id);
 }
 async function exportCsv(){

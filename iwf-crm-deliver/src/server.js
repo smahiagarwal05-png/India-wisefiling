@@ -79,9 +79,12 @@ app.post('/api/leads/capture', async (req, res) => {
   logActivity(lastInsertId, null, 'note', 'Lead captured from ' + (source || 'website'));
 
   // Fire notifications (non-blocking)
-  const teamEmail = process.env.TEAM_EMAIL;
   const t = notify.templates.newLeadToTeam(lead);
-  notify.sendEmail(teamEmail, t.subject, t.html);
+  notify.notifyTeam(t.subject, t.html, { replyTo: lead.email || undefined });
+  if (lead.email) {
+    const c = notify.templates.leadConfirmationEmail(lead);
+    notify.sendEmail(lead.email, c.subject, c.html, { replyTo: notify.teamEmails() });
+  }
   notify.sendWhatsApp(lead.phone, notify.templates.welcomeToLead(lead));
 
   res.json({ ok: true, lead_id: lastInsertId });
@@ -147,6 +150,8 @@ app.patch('/api/leads/:id/status', auth.requireAuth, async (req, res) => {
   // Notify the customer on key transitions
   const msg = notify.templates.statusUpdate(lead, status);
   if (msg) notify.sendWhatsApp(lead.phone, msg);
+  const em = notify.templates.statusEmail(lead, status);
+  if (em && lead.email) notify.sendEmail(lead.email, em.subject, em.html, { replyTo: notify.teamEmails() });
 
   res.json({ ok: true, status });
 });
@@ -187,7 +192,7 @@ app.post('/api/leads/:id/message', auth.requireAuth, async (req, res) => {
   if (!lead) return res.status(404).json({ error: 'Lead not found' });
   let result;
   if (channel === 'email') {
-    result = await notify.sendEmail(lead.email, subject || 'IndiaWiseFiling', content);
+    result = await notify.sendEmail(lead.email, subject || 'IndiaWiseFilings', content);
   } else {
     result = await notify.sendWhatsApp(lead.phone, content);
   }
@@ -269,7 +274,16 @@ app.post('/api/orders/verify', (req, res) => {
     logActivity(order.lead_id, null, 'payment', `Payment received: ₹${order.amount} (${order.plan})`,
       { payment_id: razorpay_payment_id });
     const lead = db.get('SELECT * FROM leads WHERE id = ?', [order.lead_id]);
-    if (lead) notify.sendWhatsApp(lead.phone, notify.templates.statusUpdate(lead, 'paid'));
+    if (lead) {
+      notify.sendWhatsApp(lead.phone, notify.templates.statusUpdate(lead, 'paid'));
+      const em = notify.templates.statusEmail(lead, 'paid');
+      if (em && lead.email) notify.sendEmail(lead.email, em.subject, em.html, { replyTo: notify.teamEmails() });
+    }
+  }
+  if (order) {
+    const lead = order.lead_id ? db.get('SELECT * FROM leads WHERE id = ?', [order.lead_id]) : null;
+    const p = notify.templates.paymentToTeam(lead, order);
+    notify.notifyTeam(p.subject, p.html);
   }
   res.json({ verified: true });
 });
@@ -290,7 +304,14 @@ app.get('/api/leads-export.csv', auth.requireAuth, (req, res) => {
 });
 
 // Health
-app.get('/api/health', (req, res) => res.json({ ok: true, time: new Date().toISOString() }));
+app.get('/api/health', (req, res) => res.json({ ok: true, email: notify.emailConfigured(), time: new Date().toISOString() }));
+
+// Send a test alert to the team inbox (log in to the CRM first; uses your token)
+app.post('/api/notify/test', auth.requireAuth, async (req, res) => {
+  const result = await notify.notifyTeam('IndiaWiseFilings CRM: test notification',
+    '<p>If you can read this, new-lead and payment alerts will reach this inbox.</p>');
+  res.json({ to: notify.teamEmails(), result });
+});
 
 // ============================================================
 // BOOT
@@ -298,6 +319,7 @@ app.get('/api/health', (req, res) => res.json({ ok: true, time: new Date().toISO
 async function start() {
   await db.init();
   auth.ensureSeedAdmin();
+  notify.verifyEmail();
   const PORT = process.env.PORT || 4000;
   app.listen(PORT, () => {
     console.log(`\n  IndiaWiseFiling CRM running on http://localhost:${PORT}`);
