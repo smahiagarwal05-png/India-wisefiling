@@ -1,0 +1,113 @@
+# Auto-deploy: every push to main updates indiawisefilings.com.
+#
+# One-time setup (GitHub repo -> Settings -> Secrets and variables -> Actions):
+#   Secrets (required):
+#     SSH_HOST  server IP or hostname, e.g. 13.62.5.233
+#     SSH_USER  login user, usually "ubuntu" on AWS EC2
+#     SSH_KEY   the full contents of your .pem private key file
+#   Variables (optional, only if your server differs from these defaults):
+#     SSH_PORT  22
+#     WEB_ROOT  /var/www/html
+#     CRM_DIR   /var/lib/iwf-crm/app
+#     PM2_NAME  iwf-crm
+#     CRM_PORT  4000
+#
+# You can also run it by hand: Actions tab -> "Deploy to server" -> Run workflow.
+name: Deploy to server
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'iwf-website/**'
+      - 'iwf-crm-deliver/src/**'
+      - 'iwf-crm-deliver/public/**'
+      - 'iwf-crm-deliver/package.json'
+      - 'iwf-crm-deliver/package-lock.json'
+      - 'deploy/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+# Never run two deploys at the same time; a newer push waits for the current one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SSH_PORT: ${{ vars.SSH_PORT || '22' }}
+      WEB_ROOT: ${{ vars.WEB_ROOT || '/var/www/html' }}
+      CRM_DIR: ${{ vars.CRM_DIR || '/var/lib/iwf-crm/app' }}
+      PM2_NAME: ${{ vars.PM2_NAME || 'iwf-crm' }}
+      CRM_PORT: ${{ vars.CRM_PORT || '4000' }}
+    steps:
+      - name: Check secrets are set
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          missing=""
+          [ -n "$SSH_HOST" ] || missing="$missing SSH_HOST"
+          [ -n "$SSH_USER" ] || missing="$missing SSH_USER"
+          [ -n "$SSH_KEY" ]  || missing="$missing SSH_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing. Add them in Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - name: Basic checks before deploying
+        run: |
+          node --check iwf-crm-deliver/src/server.js
+          for f in iwf-crm-deliver/src/*.js iwf-website/assets/*.js; do node --check "$f"; done
+          test -f iwf-website/index.html
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          cat > ~/.ssh/config <<EOF
+          Host server
+            HostName $SSH_HOST
+            Port $SSH_PORT
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            ServerAliveInterval 30
+          EOF
+
+      - name: Upload files to the server
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          ssh "$SSH_USER@server" 'mkdir -p ~/iwf-deploy && (command -v rsync >/dev/null || sudo -n apt-get install -y rsync >/dev/null)'
+          rsync -az --delete \
+            --exclude 'node_modules' --exclude 'data' --exclude '.env' \
+            iwf-website iwf-crm-deliver deploy \
+            "$SSH_USER@server:iwf-deploy/"
+
+      - name: Install on the server and restart the CRM
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          ssh "$SSH_USER@server" \
+            "WEB_ROOT='$WEB_ROOT' CRM_DIR='$CRM_DIR' PM2_NAME='$PM2_NAME' CRM_PORT='$CRM_PORT' bash ~/iwf-deploy/deploy/remote-deploy.sh"
+
+      - name: Check the live site
+        run: |
+          sleep 3
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://indiawisefilings.com/ || true)
+          echo "Homepage: HTTP $code"
+          curl -s https://indiawisefilings.com/api/health || true
