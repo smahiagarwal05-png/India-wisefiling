@@ -148,6 +148,18 @@
     padding:.7rem 1.2rem;border-radius:100px;font-size:.85rem;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none}
   .toast.show{opacity:1}
   .empty{text-align:center;padding:3rem;color:var(--muted)}
+  .login-alt{margin-top:1.2rem;padding-top:1rem;border-top:1px dashed var(--line);font-size:.82rem;color:var(--muted);line-height:1.7}
+  .tab .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--saffron);color:#fff;font-size:.7rem;line-height:18px;text-align:center}
+  .team-grid{display:grid;grid-template-columns:2fr 1fr;gap:1.2rem;align-items:start}
+  .team-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.2rem}
+  .team-card h3{font-family:'Fraunces',serif;font-weight:600;font-size:1.05rem;margin-bottom:.8rem}
+  .u-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.75rem 0;border-bottom:1px solid var(--line)}
+  .u-row:last-child{border-bottom:0}
+  .u-row .meta{font-size:.8rem;color:var(--muted)}
+  .u-row .acts{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end}
+  .st{font-family:'Geist Mono',monospace;font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;padding:.15rem .45rem;border-radius:4px;background:var(--paper-warm)}
+  .st.pending{background:#fef3c7;color:#92400e}.st.active{background:#dcfce7;color:#166534}.st.disabled,.st.rejected{background:#fee2e2;color:#991b1b}
+  @media(max-width:900px){.team-grid{grid-template-columns:1fr}}
   @media(max-width:1100px){.stats{grid-template-columns:repeat(3,1fr)}.kanban{grid-template-columns:repeat(7,minmax(160px,1fr))}}
   @media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
 </style>
@@ -161,9 +173,10 @@
     <h1>CRM <span>Login</span></h1>
     <p style="color:var(--muted);font-size:.85rem;margin:.4rem 0 1.5rem">Sign in to manage leads and pipeline.</p>
     <div class="field"><label>Email</label><input id="li-email" type="email" value="" placeholder="admin@indiawisefiling.com"></div>
-    <div class="field"><label>Password</label><input id="li-pass" type="password" placeholder="••••••••"></div>
+    <div class="field"><label>Password</label><input id="li-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
     <button class="btn btn-primary" onclick="doLogin()">Sign in →</button>
     <div class="err" id="li-err"></div>
+    <p class="login-alt">New team member? <a href="join.html">Request access</a><br>Looking for your client account? <a href="/account/login.html">Customer login</a></p>
   </div>
 </div>
 
@@ -186,10 +199,11 @@
     <div class="tabs">
       <button class="tab active" data-view="kanban" onclick="setView('kanban')">Pipeline</button>
       <button class="tab" data-view="table" onclick="setView('table')">All Leads</button>
+      <button class="tab" data-view="team" id="team-tab" onclick="setView('team')" style="display:none">Team<span class="badge" id="team-badge" style="display:none"></span></button>
     </div>
 
     <!-- TOOLBAR -->
-    <div class="toolbar">
+    <div class="toolbar" id="toolbar">
       <input id="search" placeholder="Search name, phone, email…" oninput="debouncedLoad()">
       <select id="f-source" onchange="loadLeads()">
         <option value="">All sources</option>
@@ -197,6 +211,7 @@
         <option value="referral">Referral</option>
         <option value="ad">Ad</option>
         <option value="whatsapp">WhatsApp</option>
+        <option value="account">Customer account</option>
       </select>
       <div class="spacer"></div>
       <button class="btn btn-ghost btn-sm" onclick="loadAll()">Refresh</button>
@@ -204,6 +219,23 @@
 
     <!-- KANBAN VIEW -->
     <div id="kanban-view"><div class="kanban" id="kanban"></div></div>
+
+    <!-- TEAM VIEW (admins) -->
+    <div id="team-view" style="display:none">
+      <div class="team-grid">
+        <div class="team-card"><h3>Team members</h3><div id="team-list"></div></div>
+        <div class="team-card">
+          <h3>Add a team member</h3>
+          <div class="field"><label>Name</label><input id="nu-name"></div>
+          <div class="field"><label>Email</label><input id="nu-email" type="email"></div>
+          <div class="field"><label>Temporary password</label><input id="nu-pass" type="text" placeholder="At least 8 characters"></div>
+          <div class="field"><label>Role</label><select id="nu-role"><option value="agent">Agent</option><option value="admin">Admin</option></select></div>
+          <button class="btn btn-primary" onclick="addUser()">Add member</button>
+          <div class="err" id="nu-err"></div>
+          <p class="login-alt" style="margin-top:1rem">New staff can also ask to join at <b>/crm/join.html</b>. Requests appear here for approval.</p>
+        </div>
+      </div>
+    </div>
 
     <!-- TABLE VIEW -->
     <div id="table-view" style="display:none">
@@ -251,18 +283,57 @@ async function doLogin(){
     showApp();
   }catch(e){errEl.textContent='Network error';}
 }
-function logout(){TOKEN=null;ME=null;localStorage.clear();location.reload();}
+function logout(){TOKEN=null;ME=null;localStorage.removeItem('iwf_token');localStorage.removeItem('iwf_me');location.reload();}
 function showApp(){
   document.getElementById('login').style.display='none';
   document.getElementById('app').style.display='block';
   document.getElementById('who').textContent=ME.name+' · '+ME.role;
+  if(ME.role==='admin'){document.getElementById('team-tab').style.display='';loadTeam();}
   loadAll();
 }
 function setView(v){VIEW=v;
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.view===v));
   document.getElementById('kanban-view').style.display=v==='kanban'?'block':'none';
   document.getElementById('table-view').style.display=v==='table'?'block':'none';
+  document.getElementById('team-view').style.display=v==='team'?'block':'none';
+  document.getElementById('toolbar').style.display=v==='team'?'none':'flex';
+  if(v==='team')return loadTeam();
   loadLeads();
+}
+
+// ---------- TEAM (admins) ----------
+const ST_LABEL={pending:'Pending',active:'Active',disabled:'Disabled',rejected:'Rejected'};
+async function loadTeam(){
+  const r=await fetch(API+'/users',{headers:authHeaders()});
+  if(r.status===401)return logout();
+  const users=await r.json();
+  const pending=users.filter(u=>u.status==='pending').length;
+  const b=document.getElementById('team-badge'); b.textContent=pending; b.style.display=pending?'inline-block':'none';
+  if(VIEW!=='team')return;
+  const order={pending:0,active:1,disabled:2,rejected:3};
+  users.sort((a,b)=>(order[a.status]??9)-(order[b.status]??9)||a.id-b.id);
+  document.getElementById('team-list').innerHTML=users.map(u=>{
+    const me=u.id===ME.id; const a=[];
+    if(u.status==='pending'){a.push(`<button class="btn btn-ghost btn-sm" onclick="setUser(${u.id},{status:'active'})">Approve</button>`);a.push(`<button class="btn btn-ghost btn-sm" onclick="setUser(${u.id},{status:'rejected'})">Reject</button>`);}
+    else if(!me&&u.status==='active')a.push(`<button class="btn btn-ghost btn-sm" onclick="setUser(${u.id},{status:'disabled'})">Disable</button>`);
+    else if(!me&&(u.status==='disabled'||u.status==='rejected'))a.push(`<button class="btn btn-ghost btn-sm" onclick="setUser(${u.id},{status:'active'})">Activate</button>`);
+    if(!me&&u.status==='active')a.push(u.role==='admin'?`<button class="btn btn-ghost btn-sm" onclick="setUser(${u.id},{role:'agent'})">Make agent</button>`:`<button class="btn btn-ghost btn-sm" onclick="setUser(${u.id},{role:'admin'})">Make admin</button>`);
+    return `<div class="u-row"><div><b>${esc(u.name)}</b>${me?' <span class="meta">(you)</span>':''} <span class="st ${u.status||'active'}">${ST_LABEL[u.status]||'Active'}</span> <span class="st">${esc(u.role)}</span>
+      <div class="meta">${esc(u.email)}${u.phone?' · '+esc(u.phone):''}${u.note?'<br>“'+esc(u.note)+'”':''}</div></div><div class="acts">${a.join('')}</div></div>`;
+  }).join('')||'<div class="empty">No team members yet.</div>';
+}
+async function setUser(id,body){
+  const r=await fetch(API+'/users/'+id,{method:'PATCH',headers:authHeaders(),body:JSON.stringify(body)});
+  const d=await r.json(); if(!r.ok)return toast(d.error||'Could not update');
+  toast(body.status==='active'?'Access approved':body.status?'Updated':'Role changed'); loadTeam();
+}
+async function addUser(){
+  const err=document.getElementById('nu-err'); err.textContent='';
+  const body={name:document.getElementById('nu-name').value.trim(),email:document.getElementById('nu-email').value.trim(),password:document.getElementById('nu-pass').value,role:document.getElementById('nu-role').value};
+  if(!body.name||!body.email||body.password.length<8){err.textContent='Name, email and a password of 8+ characters are needed.';return;}
+  const r=await fetch(API+'/users',{method:'POST',headers:authHeaders(),body:JSON.stringify(body)});
+  const d=await r.json(); if(!r.ok){err.textContent=d.error||'Could not add';return;}
+  ['nu-name','nu-email','nu-pass'].forEach(i=>document.getElementById(i).value=''); toast('Team member added'); loadTeam();
 }
 async function loadAll(){await Promise.all([loadStats(),loadLeads()]);}
 

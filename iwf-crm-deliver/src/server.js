@@ -12,7 +12,10 @@ const auth = require('./auth');
 const notify = require('./notify');
 
 const app = express();
-app.use(express.json());
+// Behind Nginx on the same machine: trust its X-Forwarded-* headers so
+// req.ip and req.protocol are the visitor's real values.
+app.set('trust proxy', 'loopback');
+app.use(express.json({ limit: '100kb' }));
 app.use(cors({ origin: (process.env.CORS_ORIGINS || '*').split(',') }));
 
 // Dashboard lives at /crm (the marketing website owns the root URL).
@@ -31,15 +34,20 @@ function logActivity(leadId, userId, type, content, meta = null) {
   );
 }
 
+// Customer accounts + staff join requests
+require('./accounts')(app, { db, auth, notify, logActivity });
+
 // ============================================================
 // AUTH ROUTES
 // ============================================================
 app.post('/api/auth/login', (req, res) => {
   const { email, password } = req.body;
-  const user = db.get('SELECT * FROM users WHERE email = ?', [email]);
-  if (!user || !auth.verifyPassword(password, user.password_hash)) {
+  const user = db.get('SELECT * FROM users WHERE lower(email) = ?', [String(email || '').trim().toLowerCase()]);
+  if (!user || !auth.verifyPassword(String(password || ''), user.password_hash)) {
     return res.status(401).json({ error: 'Invalid credentials' });
   }
+  if (user.status === 'pending') return res.status(403).json({ error: 'Your access request is waiting for admin approval.' });
+  if (user.status !== 'active') return res.status(403).json({ error: 'This account is not active. Contact an admin.' });
   res.json({ token: auth.signToken(user), user: { id: user.id, name: user.name, email: user.email, role: user.role } });
 });
 
@@ -59,7 +67,7 @@ app.post('/api/users', auth.requireAuth, auth.requireAdmin, (req, res) => {
 });
 
 app.get('/api/users', auth.requireAuth, (req, res) => {
-  res.json(db.all('SELECT id, name, email, role, created_at FROM users ORDER BY id'));
+  res.json(db.all('SELECT id, name, email, role, status, phone, note, created_at FROM users ORDER BY id'));
 });
 
 // ============================================================
@@ -75,6 +83,10 @@ app.post('/api/leads/capture', async (req, res) => {
     [name, email || null, phone, service || null, message || null, source || 'website', utm ? JSON.stringify(utm) : null]
   );
 
+  if (email) {
+    const owner = db.get('SELECT id FROM customers WHERE email = ? AND email_verified = 1', [String(email).trim().toLowerCase()]);
+    if (owner) db.run('UPDATE leads SET customer_id = ? WHERE id = ?', [owner.id, lastInsertId]);
+  }
   const lead = db.get('SELECT * FROM leads WHERE id = ?', [lastInsertId]);
   logActivity(lastInsertId, null, 'note', 'Lead captured from ' + (source || 'website'));
 

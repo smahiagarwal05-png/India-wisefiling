@@ -169,3 +169,23 @@ SQLite via sql.js comfortably handles tens of thousands of leads. When you outgr
 - [ ] Database file backed up regularly
 - [ ] Add rate-limiting on `/api/leads/capture` to prevent spam (use `express-rate-limit`)
 - [ ] Add a CAPTCHA on the website form (reCAPTCHA / Cloudflare Turnstile)
+
+## Customer accounts and staff sign up
+
+- **Customers** sign up at `/account/signup.html` on the website. They see their own
+  requests, quotes and payments at `/account/`. Past website enquiries are linked to an
+  account only after the customer confirms the same email address (phone numbers are not
+  verified, so they are never used to link enquiries).
+- **Staff** request access at `/crm/join.html`. New requests stay **pending** until an admin
+  approves them in the CRM under **Team**. Admins can also disable staff, change roles and
+  add members directly there.
+- Customer and staff logins are separate: a customer login can never open the CRM API.
+- Database changes are applied automatically on start. Back up `data/crm.db` before upgrading.
+
+Optional `.env` setting:
+
+```
+# Public website address used in verification and password-reset emails.
+# Defaults to the address the request came in on.
+SITE_URL=https://indiawisefilings.com
+```

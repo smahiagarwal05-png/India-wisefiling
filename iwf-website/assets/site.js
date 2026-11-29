@@ -4,6 +4,17 @@
   var WHATSAPP_LABEL = '+91 93191 79754';
   var API = location.origin + '/api';
 
+
+  /* ---- customer logged in? swap Login / Sign up for "My account" ---- */
+  try {
+    if (localStorage.getItem('iwf_customer_token')) {
+      var me = JSON.parse(localStorage.getItem('iwf_customer') || 'null');
+      document.querySelectorAll('[data-acct-login]').forEach(function (a) { a.textContent = 'My account'; a.href = '/account/'; });
+      document.querySelectorAll('[data-acct-signup]').forEach(function (a) { a.style.display = 'none'; });
+      if (me && me.name) document.querySelectorAll('.iwf-cta [data-acct-login]').forEach(function (a) { a.textContent = me.name.split(' ')[0]; a.title = 'My account'; });
+    }
+  } catch (e) {}
+
   /* ---- desktop mega-menu: hover via CSS, click/keyboard via .iwf-open ---- */
   var megas = document.querySelectorAll('.iwf-has-mega');
   function closeAll(except) {

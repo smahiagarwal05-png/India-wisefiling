@@ -720,3 +720,145 @@ def build(page, SITE, MENUS):
     guide_pages(page, SITE)
     company_pages(page, SITE, MENUS)
     legal_pages(page, SITE)
+    account_pages(page, SITE, MENUS)
+
+
+# ---------------------------------------------------------------------------
+# Customer account pages (talk to the CRM API at /api/customer/...)
+# ---------------------------------------------------------------------------
+NOINDEX = '<meta name="robots" content="noindex">'
+ACC_JS = '<script src="/assets/account.js"></script>'
+
+
+def _auth_shell(kind, title_html, sub, form_html, side_html):
+    return f'''<section class="hero acc-hero"><div class="hero-grid">
+  <div class="acc-side">{side_html}</div>
+  <div class="form-card acc-card" data-account-page="{kind}">
+    <h3>{title_html}</h3>
+    <p class="sub">{sub}</p>
+    {form_html}
+  </div>
+</div></section>'''
+
+
+def account_pages(page, SITE, MENUS):
+    brand = SITE['brand']
+    benefits = '''<div class="eyebrow">Your IndiaWiseFilings account</div>
+    <h1>Track every filing in <em>one place.</em></h1>
+    <p class="lede">See the status of each request, your quotes and payments, and start new requests without filling in your details again.</p>
+    <ul class="acc-points">
+      <li><strong>Live status</strong><span>From received to completed, for every service.</span></li>
+      <li><strong>Quotes and payments</strong><span>All your quotes and receipts together.</span></li>
+      <li><strong>One-tap requests</strong><span>Ask for a new service in seconds.</span></li>
+    </ul>'''
+    pw = lambda i, ac, ph='': f'<div class="pw-wrap"><input id="{i}" name="{i}" type="password" autocomplete="{ac}" required placeholder="{ph}"><button type="button" class="pw-toggle" data-toggle-pw="{i}">Show</button></div>'
+
+    # ---- sign up ----
+    form = f'''<form id="signupForm" novalidate>
+      <label for="su-name">Full name</label><input id="su-name" name="name" autocomplete="name" required placeholder="e.g. Priya Sharma">
+      <label for="su-email">Email</label><input id="su-email" name="email" type="email" autocomplete="email" required placeholder="you@email.com">
+      <label for="su-phone">Mobile (WhatsApp)</label><input id="su-phone" name="phone" type="tel" autocomplete="tel" required placeholder="9876543210">
+      <label for="password">Password</label>{pw("password", "new-password", "8+ characters, a letter and a number")}
+      <label class="acc-check"><input type="checkbox" name="agree"> <span>I agree to the <a href="/legal/terms.html" target="_blank">Terms</a> and <a href="/legal/privacy.html" target="_blank">Privacy Policy</a>.</span></label>
+      <button type="submit">Create my account →</button>
+      <div class="iwf-msg"></div>
+      <p class="acc-alt">Already have an account? <a href="/account/login.html">Log in</a></p>
+      <p class="acc-alt small">Joining our team? <a href="/crm/join.html">Request staff access</a></p>
+    </form>'''
+    page('/account/signup.html', f'Create your account | {brand}', f'Sign up for an {brand} account to track your filings, quotes and payments.',
+         _auth_shell('signup', 'Create your <em>account</em>', 'Free. Takes under a minute.', form, benefits),
+         crumbs=[('Sign up', None)], extra_head=NOINDEX, extra_js=ACC_JS)
+
+    # ---- log in ----
+    form = f'''<form id="loginForm" novalidate>
+      <label for="li-email">Email</label><input id="li-email" name="email" type="email" autocomplete="email" required placeholder="you@email.com">
+      <label for="password">Password</label>{pw("password", "current-password")}
+      <p class="acc-forgot"><a href="/account/forgot.html">Forgot password?</a></p>
+      <button type="submit">Log in →</button>
+      <div class="iwf-msg"></div>
+      <p class="acc-alt">New here? <a href="/account/signup.html">Create an account</a></p>
+      <p class="acc-alt small">IndiaWiseFilings team member? <a href="/crm/">Staff login (CRM)</a></p>
+    </form>'''
+    page('/account/login.html', f'Log in | {brand}', f'Log in to your {brand} account.',
+         _auth_shell('login', 'Welcome <em>back</em>', 'Log in to see your requests and payments.', form, benefits),
+         crumbs=[('Log in', None)], extra_head=NOINDEX, extra_js=ACC_JS)
+
+    # ---- forgot ----
+    form = '''<form id="forgotForm" novalidate>
+      <label for="fg-email">Email</label><input id="fg-email" name="email" type="email" autocomplete="email" required placeholder="you@email.com">
+      <button type="submit">Send reset link →</button>
+      <div class="iwf-msg"></div>
+      <p class="acc-alt"><a href="/account/login.html">Back to log in</a></p>
+    </form>'''
+    side = '<div class="eyebrow">Account help</div><h1>Forgot your <em>password?</em></h1><p class="lede">Enter the email you signed up with and we will send you a link to choose a new password. The link works for 1 hour.</p>'
+    page('/account/forgot.html', f'Reset your password | {brand}', 'Reset your account password.',
+         _auth_shell('forgot', 'Reset <em>password</em>', 'We will email you a secure link.', form, side),
+         crumbs=[('Log in', '/account/login.html'), ('Forgot password', None)], extra_head=NOINDEX, extra_js=ACC_JS)
+
+    # ---- reset ----
+    form = f'''<form id="resetForm" novalidate>
+      <label for="password">New password</label>{pw("password", "new-password", "8+ characters, a letter and a number")}
+      <label for="confirm">Confirm new password</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" required>
+      <button type="submit">Save and log in →</button>
+      <div class="iwf-msg"></div>
+    </form>'''
+    side = '<div class="eyebrow">Account help</div><h1>Choose a <em>new password.</em></h1><p class="lede">Use at least 8 characters with a letter and a number. You will be logged in once it is saved.</p>'
+    page('/account/reset.html', f'Choose a new password | {brand}', 'Choose a new account password.',
+         _auth_shell('reset', 'New <em>password</em>', 'This link can be used once.', form, side),
+         crumbs=[('Log in', '/account/login.html'), ('New password', None)], extra_head=NOINDEX, extra_js=ACC_JS)
+
+    # ---- verify ----
+    body = '''<section class="page-hero" data-account-page="verify"><div class="inner" id="verifyResult" style="max-width:640px">
+  <h2>Confirming your <em>email…</em></h2><p class="sub">One moment.</p>
+</div></section>'''
+    page('/account/verify.html', f'Confirm your email | {brand}', 'Confirm your email address.', body,
+         crumbs=[('My account', '/account/'), ('Confirm email', None)], extra_head=NOINDEX, extra_js=ACC_JS)
+
+    # ---- dashboard ----
+    seen, opts = set(), []
+    for m in MENUS:
+        for _, items in m['cols']:
+            for label, href, _ in items:
+                if href.startswith('/services/') and label not in seen:
+                    seen.add(label)
+                    opts.append(label)
+    datalist = ''.join(f'<option value="{e(o)}">' for o in sorted(opts))
+    body = f'''<div data-account-page="dashboard">
+<section class="page-hero acc-dash-hero"><div class="inner acc-dash-head">
+  <div><div class="eyebrow">My account</div><h1>Hello, <em id="hello">there</em>.</h1></div>
+  <div class="acc-head-btns"><a href="/services/" class="btn btn-ghost">Browse services</a><a href="#" class="btn btn-ghost" data-logout>Log out</a></div>
+</div></section>
+<section class="section" style="padding-top:0"><div class="inner">
+  <p id="dashLoading" class="sub">Loading your account…</p>
+  <div id="dash" style="display:none">
+    <div class="acc-banner ok" id="welcome" style="display:none">🎉 Your account is ready. We have sent a confirmation link to your email.</div>
+    <div class="acc-banner ok" id="resetOk" style="display:none">Your password has been updated.</div>
+    <div class="acc-banner" id="verifyBanner" style="display:none"><span><strong>Please confirm your email.</strong> We sent you a link. Confirming lets us show requests you made earlier with this email.</span><button type="button" class="btn btn-ghost" id="resend">Resend link</button></div>
+    <div class="acc-grid">
+      <div>
+        <h2 class="acc-h">Your requests <small id="reqCount">0</small></h2>
+        <div id="requests"></div>
+        <h2 class="acc-h" style="margin-top:2.5rem">Payments</h2>
+        <div id="payments"></div>
+      </div>
+      <aside class="acc-aside">
+        <div class="card">
+          <span class="kicker">New request</span><h3>Need something else?</h3>
+          <form id="newRequest" class="acc-mini" novalidate>
+            <label for="nr-service">Service</label><input id="nr-service" name="service" list="svcList" required placeholder="Start typing, e.g. GST Registration">
+            <datalist id="svcList">{datalist}</datalist>
+            <label for="nr-msg">Details (optional)</label><textarea id="nr-msg" name="message" placeholder="State, deadline, anything we should know"></textarea>
+            <button type="submit" class="btn btn-primary" style="width:100%">Send request →</button>
+            <div class="iwf-msg"></div>
+          </form>
+        </div>
+        <div class="card"><span class="kicker">Profile</span><div id="profile"></div>
+          <p class="acc-alt small" style="margin-top:1rem">Need to change your email or mobile? <a href="/contact.html">Contact us</a>.</p></div>
+        <div class="card"><span class="kicker">Need help?</span><h3>Talk to your advisor</h3><p>WhatsApp <a href="https://wa.me/{SITE["whatsapp"]}" target="_blank" rel="noopener">{e(SITE["whatsapp_label"])}</a><br>{e(SITE["hours"])}</p></div>
+      </aside>
+    </div>
+  </div>
+</div></section>
+</div>'''
+    page('/account/index.html', f'My account | {brand}', f'Your {brand} account.', body,
+         crumbs=[('My account', None)], extra_head=NOINDEX, extra_js=ACC_JS)

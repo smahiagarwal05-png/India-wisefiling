@@ -201,3 +201,16 @@
   .iwf-header .iwf-trigger,.iwf-header .iwf-link{font-size:.8rem}
   .iwf-header .iwf-trigger svg{display:none}
 }
+
+/* ---------- account buttons ---------- */
+.iwf-signup{padding:.65rem 1.25rem}
+.iwf-drawer .iwf-drawer-staff{display:block;text-align:center;font-size:.82rem;color:var(--muted);text-decoration:none;padding:.4rem 0}
+@media (max-width:1420px){.iwf-signup{padding:.6rem 1rem}}
+@media (max-width:1300px){.iwf-header .iwf-extra{display:none}}
+@media (max-width:1240px){.iwf-cta .iwf-signup{display:inline-flex}}
+@media (max-width:700px){.iwf-cta .iwf-login{display:none}.iwf-signup{padding:.5rem .9rem;font-size:.8rem}}
+/* header v3: room for Login + Sign up */
+.iwf-header .iwf-wrap{max-width:1600px}
+@media (max-width:1600px){.iwf-header .iwf-menu{gap:.8rem}.iwf-header .iwf-trigger,.iwf-header .iwf-link{font-size:.84rem}.iwf-header .iwf-wrap{padding:0 1.25rem}.iwf-header .iwf-logo{font-size:1.15rem}}
+@media (max-width:1500px){.iwf-header .iwf-trigger svg{display:none}.iwf-header .iwf-menu{gap:.75rem}.iwf-search-btn{width:36px;height:36px}.iwf-login,.iwf-signup{padding:.55rem .95rem}}
+@media (max-width:1400px){.iwf-header .iwf-menu .iwf-extra{display:none}}

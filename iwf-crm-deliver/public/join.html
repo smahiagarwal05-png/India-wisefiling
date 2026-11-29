@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Request CRM access | IndiaWiseFiling</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Geist:wght@400;500&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1a1410;--paper:#faf6ef;--paper-warm:#f4ead8;--card:#fff;--saffron:#d97706;--saffron-deep:#b45309;--indigo:#1e3a5f;--line:#e8dcc4;--muted:#6b5d4a;--green:#16a34a;--red:#dc2626}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Geist',sans-serif;background:radial-gradient(circle at 30% 30%,rgba(217,119,6,.08),transparent 50%),var(--paper);color:var(--ink);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;font-size:14px}
+  a{color:var(--saffron-deep);text-decoration:none}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:2.5rem;width:100%;max-width:420px;box-shadow:0 20px 50px -20px rgba(26,20,16,.15)}
+  .logo{display:flex;align-items:center;gap:.6rem;margin-bottom:1.6rem;font-family:'Fraunces',serif;font-size:1.2rem;font-weight:600}
+  .logo-mark{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--saffron) 0 33%,var(--paper) 33% 66%,#138808 66%);position:relative;box-shadow:0 0 0 1px var(--line)}
+  .logo-mark::after{content:'';position:absolute;inset:11px;background:var(--indigo);border-radius:50%}
+  .logo em{color:var(--saffron-deep)}
+  h1{font-family:'Fraunces',serif;font-size:1.4rem;font-weight:600}
+  h1 span{color:var(--saffron-deep);font-style:italic}
+  .sub{color:var(--muted);font-size:.86rem;margin:.4rem 0 1.4rem;line-height:1.5}
+  .field{margin-bottom:.9rem}
+  label{display:block;font-size:.74rem;color:var(--muted);margin-bottom:.35rem;text-transform:uppercase;letter-spacing:.08em;font-family:'Geist Mono',monospace}
+  input,textarea{width:100%;padding:.7rem .9rem;border:1px solid var(--line);border-radius:10px;background:var(--paper);font:inherit;font-size:.92rem;color:var(--ink)}
+  textarea{min-height:70px;resize:vertical}
+  input:focus,textarea:focus{outline:none;border-color:var(--saffron)}
+  .hint{font-size:.76rem;color:var(--muted);margin-top:.3rem}
+  button{width:100%;padding:.8rem;border:0;border-radius:10px;background:var(--ink);color:var(--paper);font:inherit;font-weight:500;cursor:pointer;margin-top:.4rem}
+  button:hover{background:var(--saffron-deep)} button:disabled{opacity:.6;cursor:wait}
+  .msg{font-size:.86rem;margin-top:.8rem;min-height:1.2em}
+  .msg.err{color:var(--red)} .msg.ok{color:var(--green)}
+  .alt{margin-top:1.2rem;padding-top:1rem;border-top:1px dashed var(--line);font-size:.82rem;color:var(--muted)}
+  .done{display:none;text-align:center}
+  .done .tick{width:56px;height:56px;border-radius:50%;background:#dcfce7;color:var(--green);display:flex;align-items:center;justify-content:center;font-size:1.6rem;margin:0 auto 1rem}
+  .done p{color:var(--muted);line-height:1.6;margin:.6rem 0 1.2rem}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo"><span class="logo-mark"></span><span>IndiaWise<em>Filing</em></span></div>
+  <div id="formWrap">
+    <h1>Request <span>CRM access</span></h1>
+    <p class="sub">For IndiaWiseFilings team members. An admin reviews every request before you can sign in.</p>
+    <form id="joinForm" novalidate>
+      <div class="field"><label for="name">Full name</label><input id="name" autocomplete="name" required></div>
+      <div class="field"><label for="email">Work email</label><input id="email" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="phone">Mobile (optional)</label><input id="phone" type="tel" autocomplete="tel" placeholder="9876543210"></div>
+      <div class="field"><label for="password">Choose a password</label><input id="password" type="password" autocomplete="new-password" required><div class="hint">At least 8 characters, with a letter and a number.</div></div>
+      <div class="field"><label for="note">Your role or a note for the admin</label><textarea id="note" placeholder="e.g. CA associate, joined 1 December"></textarea></div>
+      <button type="submit" id="go">Send request →</button>
+      <div class="msg" id="msg"></div>
+    </form>
+  </div>
+  <div class="done" id="done">
+    <div class="tick">✓</div>
+    <h1>Request <span>sent</span></h1>
+    <p>An admin has been notified. You'll get an email when your access is approved, then you can sign in with the email and password you chose.</p>
+    <a href="./">Back to CRM login →</a>
+  </div>
+  <p class="alt">Already approved? <a href="./">Sign in</a><br>Looking for your client account? <a href="/account/login.html">Customer login</a></p>
+</div>
+<script>
+document.getElementById('joinForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var msg = document.getElementById('msg'), btn = document.getElementById('go');
+  var v = function (id) { return document.getElementById(id).value; };
+  var body = { name: v('name').trim(), email: v('email').trim(), phone: v('phone').trim(), password: v('password'), note: v('note').trim() };
+  msg.className = 'msg'; msg.textContent = '';
+  if (!body.name || !body.email || !body.password) { msg.className = 'msg err'; msg.textContent = 'Name, email and password are required.'; return; }
+  btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    var r = await fetch(location.origin + '/api/staff/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    var d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Could not send your request.');
+    document.getElementById('formWrap').style.display = 'none';
+    document.getElementById('done').style.display = 'block';
+  } catch (err) {
+    msg.className = 'msg err'; msg.textContent = err.message || 'Network error. Please try again.';
+  } finally { btn.disabled = false; btn.textContent = 'Send request →'; }
+});
+</script>
+</body>
+</html>

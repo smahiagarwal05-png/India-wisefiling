@@ -99,7 +99,7 @@ MENUS = [
 ]
 
 FOOTER_COLS = [
-    ('Company', [('About us', '/about.html'), ('Contact us', '/contact.html'), ('Careers', '/careers.html'), ('Refer & Earn', '/refer.html'), ('CA / CS partner network', '/partners.html')]),
+    ('Company', [('About us', '/about.html'), ('Contact us', '/contact.html'), ('Careers', '/careers.html'), ('Refer & Earn', '/refer.html'), ('CA / CS partner network', '/partners.html'), ('My account', '/account/'), ('Staff login', '/crm/')]),
     ('Resources', [('Learning Center', '/learn/'), ("Founder's Guide", '/founders-guide.html'), ('Business Search', '/business-search.html'), ('Compliance Calendar', '/compliance-calendar.html'), ('All services', '/services/')]),
     ('Popular', [('Pvt Ltd Registration', S + 'private-limited-company.html'), ('GST Registration', S + 'gst-registration.html'), ('Income Tax Filing', S + 'itr-salaried.html'), ('Trademark Registration', S + 'trademark-registration.html'), ('ROC Annual Filing', S + 'roc-annual-filing.html'), ('UAE Company Setup', S + 'uae-company-registration.html')]),
     ('Legal', [('Terms & Conditions', '/legal/terms.html'), ('Privacy Policy', '/legal/privacy.html'), ('Refund Policy', '/legal/refund.html'), ('Confidentiality Policy', '/legal/confidentiality.html'), ('Disclaimer', '/legal/disclaimer.html')]),
@@ -161,7 +161,8 @@ def header_html():
     </ul>
     <div class="iwf-cta">
       <button class="iwf-search-btn" type="button" aria-label="Search services">{search_svg}</button>
-      <a href="/crm/" class="iwf-btn iwf-btn-ghost iwf-login">Login</a>
+      <a href="/account/login.html" class="iwf-btn iwf-btn-ghost iwf-login" data-acct-login>Login</a>
+      <a href="/account/signup.html" class="iwf-btn iwf-btn-dark iwf-signup" data-acct-signup>Sign up</a>
       <button class="iwf-burger" type="button" aria-label="Open menu"><span></span></button>
     </div>
   </div>
@@ -177,7 +178,7 @@ def header_html():
   <div class="iwf-drawer-head">{logo()}<button class="iwf-drawer-close" type="button" aria-label="Close menu">×</button></div>
   {drawer_menus}
   <div class="iwf-drawer-links"><a href="/refer.html">Refer 🎁</a><a href="/careers.html">We're Hiring! 🎉</a><a href="/learn/">Learning Center</a><a href="/business-search.html">Business Search</a><a href="/compliance-calendar.html">Compliance Calendar</a><a href="/contact.html">Contact us</a></div>
-  <div class="iwf-drawer-cta"><a href="/contact.html" class="iwf-btn iwf-btn-dark" data-lead="General enquiry">Talk to an advisor</a><a href="/crm/" class="iwf-btn iwf-btn-ghost">Login</a></div>
+  <div class="iwf-drawer-cta"><a href="/account/signup.html" class="iwf-btn iwf-btn-dark" data-acct-signup>Sign up</a><a href="/account/login.html" class="iwf-btn iwf-btn-ghost" data-acct-login>Login</a><a href="/contact.html" class="iwf-btn iwf-btn-ghost" data-lead="General enquiry">Talk to an advisor</a><a href="/crm/" class="iwf-drawer-staff">Staff login (CRM)</a></div>
 </div></div>
 <!--/IWF:HEADER-->'''
 

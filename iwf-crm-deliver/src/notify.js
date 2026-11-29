@@ -184,6 +184,33 @@ const templates = {
   welcomeToLead: (lead) =>
     `Hi ${lead.name}, thanks for reaching out to IndiaWiseFilings about ${lead.service || 'our services'}! ` +
     `One of our experts will call you within 30 minutes. Team IWF`,
+  customerVerify: (customer, link) => ({
+    subject: 'Confirm your email | IndiaWiseFilings',
+    html: wrap(`Welcome, ${esc(customer.name)}`, `<p>Please confirm your email address to finish setting up your IndiaWiseFilings account.</p>
+      <p><a href="${esc(link)}" style="display:inline-block;background:#1a1410;color:#fff;padding:10px 18px;border-radius:20px;text-decoration:none">Confirm my email</a></p>
+      <p style="color:#666">This link works for 48 hours. If you did not create an account, you can ignore this email.</p>`)
+  }),
+  customerReset: (customer, link) => ({
+    subject: 'Reset your password | IndiaWiseFilings',
+    html: wrap('Reset your password', `<p>Hi ${esc(customer.name)}, we received a request to reset your password.</p>
+      <p><a href="${esc(link)}" style="display:inline-block;background:#1a1410;color:#fff;padding:10px 18px;border-radius:20px;text-decoration:none">Choose a new password</a></p>
+      <p style="color:#666">This link works for 1 hour and can be used once. If you did not ask for this, ignore this email and your password stays the same.</p>`)
+  }),
+  newCustomerToTeam: (customer) => ({
+    subject: `New customer account: ${customer.name}`,
+    html: wrap('New customer account', `<table>${row('Name', customer.name)}${row('Email', customer.email)}${row('Phone', customer.phone)}</table>
+      <p><a href="${CRM_URL}">Open CRM</a></p>`)
+  }),
+  staffRequestToTeam: (user) => ({
+    subject: `Staff access request: ${user.name}`,
+    html: wrap('Someone wants to join the CRM', `<table>${row('Name', user.name)}${row('Email', user.email)}${row('Phone', user.phone)}${row('Note', user.note)}</table>
+      <p>An admin can approve or reject this in the CRM under <b>Team</b>.</p><p><a href="${CRM_URL}">Open CRM</a></p>`)
+  }),
+  staffApproved: (user, link) => ({
+    subject: 'Your CRM access is approved | IndiaWiseFilings',
+    html: wrap(`You're in, ${esc(user.name)}`, `<p>Your request to join the IndiaWiseFilings CRM has been approved. Sign in with the email and password you chose.</p>
+      <p><a href="${esc(link)}">Open the CRM</a></p>`)
+  }),
   statusUpdate: (lead, status) => {
     const map = {
       contacted: `Hi ${lead.name}, our advisor has reviewed your request for ${lead.service}. We'll share next steps shortly.`,
